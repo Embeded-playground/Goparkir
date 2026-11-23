@@ -14,7 +14,7 @@
 |---|---|---|
 | **Phase 1** | Project Scaffolding & Podman Setup | ✅ Completed |
 | **Phase 2** | Domain Modeling & Database Migrations | ✅ Completed |
-| **Phase 3** | HTTP Middleware & Standard JSON Envelope | ⏳ Pending |
+| **Phase 3** | HTTP Middleware & Standard JSON Envelope | ✅ Completed |
 | **Phase 4** | Authentication & User Management Service | ⏳ Pending |
 | **Phase 5** | Live Slots & Operator Override Service | ⏳ Pending |
 | **Phase 6** | Public Guidance Engine & Gate Display | ⏳ Pending |
@@ -97,26 +97,26 @@
 ---
 
 ### Phase 3: HTTP Middleware & Standard JSON Envelope
-- [ ] **3.1. Standard Response Envelope Helper**
+- [x] **3.1. Standard Response Envelope Helper**
   - Implement `internal/handler/response.go`:
     - Generic struct `ResponseEnvelope[T any]`.
     - Helper methods: `WriteSuccess(w, r, statusCode, message, data, meta)` and `WriteError(w, r, statusCode, message, errCode, details, validationErrors)`.
   - *Verification*: JSON output strictly conforms to PRD section 4.1 with `request_id`, `status_code`, `status`, `message`, `data`, `error`, `meta`.
-- [ ] **3.2. Tracing & Request ID Middleware**
+- [x] **3.2. Tracing & Request ID Middleware**
   - Implement `internal/middleware/request_id.go`:
     - Extracts `X-Request-ID` from incoming header or generates a new UUID v4 (`req-<uuid>`).
     - Injects `request_id` into `context.Context` and sets response header `X-Request-ID`.
-- [ ] **3.3. Strict CORS Middleware**
+- [x] **3.3. Strict CORS Middleware**
   - Implement `internal/middleware/cors.go`:
     - Allow headers: `Content-Type, Authorization, X-Request-ID, X-Webhook-Signature`.
     - Allow methods: `GET, POST, PUT, PATCH, DELETE, OPTIONS`.
     - Allow origins: configurable via `ALLOWED_ORIGINS` (default `http://localhost:4321`).
-- [ ] **3.4. Token Bucket Rate Limiting Middleware**
+- [x] **3.4. Token Bucket Rate Limiting Middleware**
   - Implement `internal/middleware/rate_limiter.go`:
     - In-memory rate limiter per IP:
       - Public endpoints (`/public/*`): 60 req/min.
       - Login endpoint (`/auth/login`): 5 failed attempts per 5 minutes.
-- [ ] **3.5. Panic Recovery & Structured Logger Middleware**
+- [x] **3.5. Panic Recovery & Structured Logger Middleware**
   - Implement `internal/middleware/recoverer.go`:
     - Catches any panic, logs stack trace, and writes HTTP 500 formatted JSON envelope without crashing the server.
 

@@ -30,7 +30,7 @@
 ## Detailed Task Breakdown
 
 ### Phase 1: Project Scaffolding & Podman Setup
-- [ ] **1.1. Initialize Go Module**
+- [x] **1.1. Initialize Go Module**
   - Path: `api/`
   - Command: `go mod init goparkir-backend`
   - Core dependencies:
@@ -40,7 +40,7 @@
     - DB Driver / ORM: `gorm.io/gorm`, `gorm.io/driver/postgres`, `gorm.io/driver/sqlite`
     - Testing & Assertions: `github.com/stretchr/testify`, `go.uber.org/goleak`
   - *Verification*: `go mod tidy` completes with zero dependency conflicts.
-- [ ] **1.2. Directory Layout Setup**
+- [x] **1.2. Directory Layout Setup**
   - Create directory skeleton:
     ```
     api/
@@ -56,7 +56,7 @@
     └── tests/
     ```
   - *Verification*: `tree -d` matches architecture in Section 8 of PRD.
-- [ ] **1.3. Environment Configuration Loader**
+- [x] **1.3. Environment Configuration Loader**
   - Implement `internal/config/config.go`:
     - `PORT` (default: 8080)
     - `DB_DSN` (PostgreSQL / SQLite connection string)

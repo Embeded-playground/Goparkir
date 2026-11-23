@@ -18,7 +18,7 @@
 | **Phase 4** | Authentication & User Management Service | ✅ Completed |
 | **Phase 5** | Live Slots & Operator Override Service | ✅ Completed |
 | **Phase 6** | Public Guidance Engine & Gate Display | ✅ Completed |
-| **Phase 7** | CarVision Webhook Ingestion & Anti-Replay | ⏳ Pending |
+| **Phase 7** | CarVision Webhook Ingestion & Anti-Replay | ✅ Completed |
 | **Phase 8** | Real-Time WebSocket Hub (`/ws/live-slots`) | ⏳ Pending |
 | **Phase 9** | Analytics, Telemetry & System Settings | ⏳ Pending |
 | **Phase 10** | Comprehensive Go Testing Suite (Race, Chaos, Leaks) | ⏳ Pending |
@@ -184,13 +184,13 @@
 ---
 
 ### Phase 7: CarVision Webhook Ingestion & Anti-Replay
-- [ ] **7.1. HMAC-SHA256 Signature Verification Middleware**
+- [x] **7.1. HMAC-SHA256 Signature Verification Middleware**
   - Implement `internal/middleware/hmac_validator.go`:
     - Read raw request body.
     - Compute `HMAC-SHA256(WEBHOOK_SECRET, rawBody)`.
     - Compare with `X-Webhook-Signature` using `subtle.ConstantTimeCompare`.
     - Replay check: reject if `abs(now - timestamp) > 30 seconds`.
-- [ ] **7.2. Webhook Event Ingestion Service**
+- [x] **7.2. Webhook Event Ingestion Service**
   - Implement `internal/service/webhook_service.go`:
     - Parse `changed_slots` array.
     - For each changed slot:
@@ -199,7 +199,7 @@
       - Update or create `parking_sessions` (record entered/exited duration).
     - Trigger Guidance Engine recalculation.
     - Dispatch update frame to WebSocket Hub.
-- [ ] **7.3. Webhook Route**
+- [x] **7.3. Webhook Route**
   - `POST /webhooks/carvision`: Receives vision telemetries from Python YOLO.
   - *Verification*: Tests verify that invalid signature returns 401; expired timestamp returns 400; valid event updates database.
 

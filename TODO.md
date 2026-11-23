@@ -236,17 +236,17 @@
     - `GetHourlyTraffic(ctx, period)`: Inflow vs outflow per hour (07:00 to 17:00).
     - `GetDurationDistribution(ctx)`: Buckets (<30m, 1-2h, 2-4h, >4h).
     - `GetTelemetryLogs(ctx, page, perPage)`: Paginated operational logs.
-- [ ] **9.2. System Settings Service**
+- [x] **9.2. System Settings Service**
   - Implement `internal/service/settings_service.go`:
     - Key-value configuration for `carvision_base_url`, `go_backend_base_url`, `model_weights`, `temporal_buffer_size`.
-- [ ] **9.3. Handlers & Routes**
+- [x] **9.3. Handlers & Routes**
   - `GET /analytics/summary`
   - `GET /analytics/hourly-traffic`
   - `GET /analytics/duration-distribution`
   - `GET /analytics/telemetry-logs`
   - `GET /settings/microservices`
   - `PUT /settings/microservices`
-  - *Verification*: Handlers return valid JSON envelopes with pagination meta.
+  - *Verification*: Handlers return valid JSON envelopes with pagination meta. Unit tests in `tests/analytics_test.go` and `tests/settings_test.go` pass with race detector.
 
 ---
 

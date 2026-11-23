@@ -76,7 +76,7 @@
 ---
 
 ### Phase 2: Domain Modeling & Database Migrations
-- [ ] **2.1. Define Domain Models**
+- [x] **2.1. Define Domain Models**
   - `internal/domain/user.go`: `User`, `Role` enum (`super_admin`, `operator`, `auditor`).
   - `internal/domain/slot.go`: `ParkingSlot`, `SlotStatus` enum (`available`, `occupied`, `reserved`, `maintenance`), `PolygonCoordinates`, `Point`.
   - `internal/domain/session.go`: `ParkingSession`, `SessionStatus` (`entered`, `parked`, `exited`).

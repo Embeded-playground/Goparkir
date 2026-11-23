@@ -278,21 +278,21 @@
 ---
 
 ### Phase 11: Frontend Integration (`www2` Astro Client)
-- [ ] **11.1. Replace Login Mock with REST API**
+- [x] **11.1. Replace Login Mock with REST API**
   - File: `www2/src/pages/login.astro`
   - Replace `localStorage` mock check with `POST http://localhost:8080/auth/login`.
   - Store JWT token and user profile in `localStorage` or secure session cookie.
-- [ ] **11.2. Wire Live Slots to WebSocket & REST**
+- [x] **11.2. Wire Live Slots to WebSocket & REST**
   - File: `www2/src/pages/dashboard/live-slots.astro`
   - Initial load: `GET http://localhost:8080/slots`.
   - Real-time updates: Connect to `ws://localhost:8080/ws/live-slots`.
   - Manual override modal: `PATCH http://localhost:8080/slots/:id/override`.
   - Reset baseline button: `POST http://localhost:8080/slots/reset`.
-- [ ] **11.3. Wire Driver Portal & Recommendation Banner**
+- [x] **11.3. Wire Driver Portal & Recommendation Banner**
   - File: `www2/src/components/landing/UserRecommendation.astro` & `www2/src/pages/index.astro`
   - Fetch real-time gate banner from `GET http://localhost:8080/public/guidance`.
   - Subscribe to WebSocket for live gate status transitions (`SILAKAN MASUK` vs `AREA PENUH`).
-- [ ] **11.4. Wire Analytics & Settings Dashboard**
+- [x] **11.4. Wire Analytics & Settings Dashboard**
   - File: `www2/src/pages/dashboard/analytics.astro` & `settings.astro`
   - Replace mock arrays with `GET http://localhost:8080/analytics/*`.
 

@@ -74,3 +74,27 @@ func (r *PostgresSessionRepository) ListRecent(ctx context.Context, limit int) (
 	}
 	return sessions, nil
 }
+
+func (r *PostgresSessionRepository) GetSessionsInRange(ctx context.Context, start, end time.Time) ([]*domain.ParkingSession, error) {
+	var sessions []*domain.ParkingSession
+	err := r.db.WithContext(ctx).
+		Where("entered_at >= ? AND entered_at <= ?", start, end).
+		Order("entered_at ASC").
+		Find(&sessions).Error
+	if err != nil {
+		return nil, fmt.Errorf("failed to query sessions in range: %w", err)
+	}
+	return sessions, nil
+}
+
+func (r *PostgresSessionRepository) GetCompletedSessions(ctx context.Context) ([]*domain.ParkingSession, error) {
+	var sessions []*domain.ParkingSession
+	err := r.db.WithContext(ctx).
+		Where("exited_at IS NOT NULL AND duration_minutes > 0").
+		Order("exited_at DESC").
+		Find(&sessions).Error
+	if err != nil {
+		return nil, fmt.Errorf("failed to query completed sessions: %w", err)
+	}
+	return sessions, nil
+}

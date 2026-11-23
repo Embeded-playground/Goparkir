@@ -3,6 +3,7 @@ package memory
 import (
 	"context"
 	"errors"
+	"sort"
 	"sync"
 	"time"
 
@@ -35,8 +36,8 @@ func (r *MemorySessionRepository) Create(_ context.Context, session *domain.Park
 	session.ID = r.nextID
 	r.nextID++
 
-	copy := *session
-	r.sessions[session.ID] = &copy
+	copied := *session
+	r.sessions[session.ID] = &copied
 	return nil
 }
 
@@ -46,8 +47,8 @@ func (r *MemorySessionRepository) GetActiveSessionBySlot(_ context.Context, slot
 
 	for _, s := range r.sessions {
 		if s.SlotID == slotID && s.ExitedAt == nil {
-			copy := *s
-			return &copy, nil
+			copied := *s
+			return &copied, nil
 		}
 	}
 	return nil, ErrSessionNotFound
@@ -74,12 +75,44 @@ func (r *MemorySessionRepository) ListRecent(_ context.Context, limit int) ([]*d
 
 	result := make([]*domain.ParkingSession, 0, len(r.sessions))
 	for _, s := range r.sessions {
-		copy := *s
-		result = append(result, &copy)
+		copied := *s
+		result = append(result, &copied)
 	}
 
+	sort.Slice(result, func(i, j int) bool {
+		return result[i].EnteredAt.After(result[j].EnteredAt)
+	})
+
 	if limit > 0 && len(result) > limit {
-		result = result[len(result)-limit:]
+		result = result[:limit]
+	}
+	return result, nil
+}
+
+func (r *MemorySessionRepository) GetSessionsInRange(_ context.Context, start, end time.Time) ([]*domain.ParkingSession, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	var result []*domain.ParkingSession
+	for _, s := range r.sessions {
+		if (s.EnteredAt.Equal(start) || s.EnteredAt.After(start)) && (s.EnteredAt.Equal(end) || s.EnteredAt.Before(end)) {
+			copied := *s
+			result = append(result, &copied)
+		}
+	}
+	return result, nil
+}
+
+func (r *MemorySessionRepository) GetCompletedSessions(_ context.Context) ([]*domain.ParkingSession, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	var result []*domain.ParkingSession
+	for _, s := range r.sessions {
+		if s.ExitedAt != nil && s.DurationMinutes > 0 {
+			copied := *s
+			result = append(result, &copied)
+		}
 	}
 	return result, nil
 }

@@ -13,4 +13,6 @@ type SessionRepository interface {
 	GetActiveSessionBySlot(ctx context.Context, slotID string) (*domain.ParkingSession, error)
 	CloseSession(ctx context.Context, sessionID int64, exitedAt time.Time, durationMinutes int) error
 	ListRecent(ctx context.Context, limit int) ([]*domain.ParkingSession, error)
+	GetSessionsInRange(ctx context.Context, start, end time.Time) ([]*domain.ParkingSession, error)
+	GetCompletedSessions(ctx context.Context) ([]*domain.ParkingSession, error)
 }

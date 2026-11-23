@@ -230,7 +230,7 @@
 ---
 
 ### Phase 9: Analytics, Telemetry & System Settings
-- [ ] **9.1. Analytics Aggregation Service**
+- [x] **9.1. Analytics Aggregation Service**
   - Implement `internal/service/analytics_service.go`:
     - `GetSummary(ctx, period)`: Total served, peak occupancy %, average duration, turnover ratio.
     - `GetHourlyTraffic(ctx, period)`: Inflow vs outflow per hour (07:00 to 17:00).

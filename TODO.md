@@ -12,18 +12,18 @@
 
 | Phase | Description | Status |
 |---|---|---|
-| **Phase 1** | Project Scaffolding & Podman Setup | ✅ Completed |
-| **Phase 2** | Domain Modeling & Database Migrations | ✅ Completed |
-| **Phase 3** | HTTP Middleware & Standard JSON Envelope | ✅ Completed |
-| **Phase 4** | Authentication & User Management Service | ✅ Completed |
-| **Phase 5** | Live Slots & Operator Override Service | ✅ Completed |
-| **Phase 6** | Public Guidance Engine & Gate Display | ✅ Completed |
-| **Phase 7** | CarVision Webhook Ingestion & Anti-Replay | ✅ Completed |
-| **Phase 8** | Real-Time WebSocket Hub (`/ws/live-slots`) | ⏳ Pending |
-| **Phase 9** | Analytics, Telemetry & System Settings | ⏳ Pending |
-| **Phase 10** | Comprehensive Go Testing Suite (Race, Chaos, Leaks) | ⏳ Pending |
-| **Phase 11** | Frontend Integration (`www2` Astro Client) | ⏳ Pending |
-| **Phase 12** | Podman Deployment & End-to-End Verification | ⏳ Pending |
+| **Phase 1** | Project Scaffolding & Podman Setup | Completed |
+| **Phase 2** | Domain Modeling & Database Migrations | Completed |
+| **Phase 3** | HTTP Middleware & Standard JSON Envelope | Completed |
+| **Phase 4** | Authentication & User Management Service | Completed |
+| **Phase 5** | Live Slots & Operator Override Service | Completed |
+| **Phase 6** | Public Guidance Engine & Gate Display | Completed |
+| **Phase 7** | CarVision Webhook Ingestion & Anti-Replay | Completed |
+| **Phase 8** | Real-Time WebSocket Hub (`/ws/live-slots`) | Completed |
+| **Phase 9** | Analytics, Telemetry & System Settings | Completed |
+| **Phase 10** | Comprehensive Go Testing Suite (Race, Chaos, Leaks) | Completed |
+| **Phase 11** | Frontend Integration (`www2` Astro Client) | Completed |
+| **Phase 12** | Podman Deployment & End-to-End Verification | Completed |
 
 ---
 

@@ -110,6 +110,11 @@ func WriteError(w http.ResponseWriter, r *http.Request, statusCode int, message 
 	_ = json.NewEncoder(w).Encode(envelope)
 }
 
+// WriteSimpleError is a convenience wrapper around WriteError with nil validation errors.
+func WriteSimpleError(w http.ResponseWriter, r *http.Request, statusCode int, message, errCode, details string) {
+	WriteError(w, r, statusCode, message, errCode, details, nil)
+}
+
 func computeLatencyMs(startTime time.Time) float64 {
 	if startTime.IsZero() {
 		return 0.00

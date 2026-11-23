@@ -15,7 +15,7 @@
 | **Phase 1** | Project Scaffolding & Podman Setup | ✅ Completed |
 | **Phase 2** | Domain Modeling & Database Migrations | ✅ Completed |
 | **Phase 3** | HTTP Middleware & Standard JSON Envelope | ✅ Completed |
-| **Phase 4** | Authentication & User Management Service | ⏳ Pending |
+| **Phase 4** | Authentication & User Management Service | ✅ Completed |
 | **Phase 5** | Live Slots & Operator Override Service | ⏳ Pending |
 | **Phase 6** | Public Guidance Engine & Gate Display | ⏳ Pending |
 | **Phase 7** | CarVision Webhook Ingestion & Anti-Replay | ⏳ Pending |
@@ -123,19 +123,19 @@
 ---
 
 ### Phase 4: Authentication & User Management Service
-- [ ] **4.1. Bcrypt Password Hashing & Verification**
+- [x] **4.1. Bcrypt Password Hashing & Verification**
   - Implement `internal/service/auth_service.go`:
     - `HashPassword(password string) (string, error)` with `bcrypt.MinCost` (cost 12).
     - `CheckPassword(hashedPassword, password string) bool`.
-- [ ] **4.2. Stateless JWT Service**
+- [x] **4.2. Stateless JWT Service**
   - Methods:
     - `GenerateToken(user *domain.User) (string, int64, error)` (24-hour expiration, HS256).
     - `ValidateToken(tokenStr string) (*JWTClaims, error)`.
-- [ ] **4.3. JWT & RBAC Middleware**
+- [x] **4.3. JWT & RBAC Middleware**
   - Implement `internal/middleware/auth_jwt.go`:
     - Extracts Bearer token from `Authorization` header.
     - Role guards: `RequireRole("Super Administrator")`, `RequireRole("Operator Lapangan", "Super Administrator")`.
-- [ ] **4.4. Handlers & Unversioned Routes**
+- [x] **4.4. Handlers & Unversioned Routes**
   - `POST /auth/login`: Authenticate email + password, return JWT + profile.
   - `GET /auth/me`: Return authenticated profile.
   - `PUT /auth/me`: Update profile name/email.

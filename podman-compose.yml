@@ -2,7 +2,7 @@ version: '3.8'
 
 services:
   db:
-    image: docker.io/library/postgres:16-alpine
+    image: docker.io/library/postgres:18-alpine3.24
     container_name: goparkir-db
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-goparkir}

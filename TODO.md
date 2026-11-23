@@ -13,7 +13,7 @@
 | Phase | Description | Status |
 |---|---|---|
 | **Phase 1** | Project Scaffolding & Podman Setup | ✅ Completed |
-| **Phase 2** | Domain Modeling & Database Migrations | ⏳ Pending |
+| **Phase 2** | Domain Modeling & Database Migrations | ✅ Completed |
 | **Phase 3** | HTTP Middleware & Standard JSON Envelope | ⏳ Pending |
 | **Phase 4** | Authentication & User Management Service | ⏳ Pending |
 | **Phase 5** | Live Slots & Operator Override Service | ⏳ Pending |
@@ -82,7 +82,7 @@
   - `internal/domain/session.go`: `ParkingSession`, `SessionStatus` (`entered`, `parked`, `exited`).
   - `internal/domain/analytics.go`: `TelemetryLog`, `HourlyTrafficRecord`, `DurationDistributionBucket`.
   - `internal/domain/settings.go`: `SystemSetting`.
-- [ ] **2.2. SQL Migrations & Baseline Seeding**
+- [x] **2.2. SQL Migrations & Baseline Seeding**
   - `migrations/000001_create_tables.up.sql`:
     - Create `users`, `parking_slots`, `parking_sessions`, `telemetry_logs`, `system_settings` tables.
     - Set up indexes on `parking_slots.status`, `parking_sessions.slot_id`, and `telemetry_logs.recorded_at`.

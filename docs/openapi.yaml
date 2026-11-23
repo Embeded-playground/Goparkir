@@ -1,0 +1,719 @@
+openapi: 3.1.0
+info:
+  title: GoParkir Backend Gateway & Service
+  version: 1.0.0
+  description: |
+    High-performance smart parking guidance gateway service built with Go (Go 1.27+).
+    Coordinates slot telemetries between the Python CarVision microservice, PostgreSQL,
+    and the Astro frontend.
+    
+    ### Architectural Mandates:
+    - **Clean Routes**: Strictly unversioned routes (no `/api/v1/`).
+    - **Standard Unified JSON Response Envelope**: All HTTP responses return `ResponseEnvelope[T]`
+      with `request_id`, `status_code`, `status`, `message`, `data`, `error`, and `meta`.
+servers:
+  - url: http://localhost:8080
+    description: Local Gateway Server
+
+paths:
+  /health:
+    get:
+      summary: Health check endpoint
+      description: Returns service health status
+      operationId: getHealth
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+
+  /auth/login:
+    post:
+      summary: Authenticate user
+      description: Validates username and password and returns a JWT Bearer token
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username:
+                  type: string
+                  example: admin
+                password:
+                  type: string
+                  example: admin123
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginEnvelope'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /auth/me:
+    get:
+      summary: Get authenticated user profile
+      description: Returns the user record of the currently authenticated JWT identity
+      operationId: getMe
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Current user profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserEnvelope'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /slots:
+    get:
+      summary: List all parking slots
+      description: Returns all 15 parking bays in the Main Hall along with real-time status and lock flags
+      operationId: getSlots
+      responses:
+        '200':
+          description: Parking slots retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlotListEnvelope'
+
+  /slots/{id}/override:
+    patch:
+      summary: Override slot status manually
+      description: Manually sets slot status and locks state against CarVision camera overwrites
+      operationId: overrideSlot
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Slot ID
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [available, occupied, reserved, maintenance]
+                  example: reserved
+                state_locked:
+                  type: boolean
+                  example: true
+      responses:
+        '200':
+          description: Slot status updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlotEnvelope'
+        '400':
+          description: Invalid request payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /slots/reset:
+    post:
+      summary: Reset all parking slots
+      description: Resets all 15 parking slots to available and clears manual override locks (Admin only)
+      operationId: resetSlots
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: All slots reset successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResetEnvelope'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden (Admin role required)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /public/guidance:
+    get:
+      summary: Get driver guidance recommendation
+      description: Proximity-weighted algorithm recommending nearest slot from entry gate
+      operationId: getGuidance
+      responses:
+        '200':
+          description: Guidance recommendation calculated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuidanceEnvelope'
+
+  /ws/live-slots:
+    get:
+      summary: WebSocket live slot updates
+      description: Full-duplex WebSocket connection streaming slot array changes in real time
+      operationId: wsLiveSlots
+      responses:
+        '101':
+          description: Switching Protocols to WebSocket
+
+  /webhooks/carvision:
+    post:
+      summary: Ingest CarVision camera telemetry
+      description: Ingests CV detections with HMAC-SHA256 signature verification and 30s anti-replay window
+      operationId: ingestCarvisionWebhook
+      parameters:
+        - name: X-Signature
+          in: header
+          required: true
+          description: HMAC-SHA256 hex digest of the raw JSON request body
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [timestamp, detections]
+              properties:
+                timestamp:
+                  type: string
+                  format: date-time
+                detections:
+                  type: array
+                  items:
+                    type: object
+                    required: [slot_id, occupancy_state, confidence]
+                    properties:
+                      slot_id:
+                        type: integer
+                      occupancy_state:
+                        type: string
+                        enum: [available, occupied, empty]
+                      confidence:
+                        type: number
+                        format: float
+                      vehicle_class:
+                        type: string
+                      ground_point:
+                        type: object
+                        properties:
+                          x:
+                            type: number
+                          y:
+                            type: number
+      responses:
+        '200':
+          description: Webhook ingested successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookEnvelope'
+        '400':
+          description: Bad request or anti-replay validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '401':
+          description: Invalid HMAC signature
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /analytics/summary:
+    get:
+      summary: Get analytics summary
+      description: Aggregated occupancy rates, turnover, and duration metrics
+      operationId: getAnalyticsSummary
+      responses:
+        '200':
+          description: Analytics summary retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsSummaryEnvelope'
+
+  /analytics/hourly-traffic:
+    get:
+      summary: Get hourly traffic distribution
+      description: Hourly entry and exit counts for the current day
+      operationId: getHourlyTraffic
+      responses:
+        '200':
+          description: Hourly traffic data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HourlyTrafficEnvelope'
+
+  /analytics/duration-distribution:
+    get:
+      summary: Get parking duration distribution
+      description: Duration bucket distribution (<1h, 1-2h, 2-4h, >4h)
+      operationId: getDurationDistribution
+      responses:
+        '200':
+          description: Duration distribution data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DurationDistributionEnvelope'
+
+  /analytics/telemetry-logs:
+    get:
+      summary: Get telemetry audit logs
+      description: Paginated raw audit telemetry logs of parking events
+      operationId: getTelemetryLogs
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: Telemetry logs with pagination metadata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelemetryLogsEnvelope'
+
+  /settings/microservices:
+    get:
+      summary: Get microservice configuration
+      description: Returns configuration parameters for CarVision and Gateway (Operator or Admin)
+      operationId: getMicroserviceSettings
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Microservice settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettingsEnvelope'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    put:
+      summary: Update microservice configuration
+      description: Updates CarVision detection parameters and timeouts (Admin only)
+      operationId: updateMicroserviceSettings
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MicroserviceSettings'
+      responses:
+        '200':
+          description: Microservice settings updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettingsEnvelope'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Forbidden (Admin role required)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    ResponseEnvelopeBase:
+      type: object
+      required: [request_id, status_code, status, message]
+      properties:
+        request_id:
+          type: string
+          example: req_01j7...
+        status_code:
+          type: integer
+          example: 200
+        status:
+          type: string
+          example: success
+        message:
+          type: string
+          example: Operation completed successfully
+        data:
+          nullable: true
+        error:
+          nullable: true
+          type: object
+          properties:
+            code:
+              type: string
+              example: NOT_FOUND
+            details:
+              type: string
+              example: Resource could not be found
+        meta:
+          nullable: true
+          type: object
+
+    ErrorEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/ResponseEnvelopeBase'
+        - type: object
+          properties:
+            status:
+              type: string
+              example: error
+            error:
+              type: object
+              required: [code, details]
+              properties:
+                code:
+                  type: string
+                  example: VALIDATION_ERROR
+                details:
+                  type: string
+                  example: Field username is required
+
+    Slot:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Slot 01
+        zone:
+          type: string
+          example: Baris Depan
+        status:
+          type: string
+          enum: [available, occupied, reserved, maintenance]
+          example: available
+        proximity_weight:
+          type: integer
+          example: 1
+        state_locked:
+          type: boolean
+          example: false
+        camera_id:
+          type: string
+          example: cam_01
+        occupied_at:
+          type: string
+          format: date-time
+          nullable: true
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        username:
+          type: string
+          example: admin
+        full_name:
+          type: string
+          example: System Administrator
+        role:
+          type: string
+          enum: [admin, operator]
+          example: admin
+        created_at:
+          type: string
+          format: date-time
+
+    GuidanceRecommendation:
+      type: object
+      properties:
+        available_total:
+          type: integer
+          example: 8
+        recommended_slot:
+          $ref: '#/components/schemas/Slot'
+          nullable: true
+        gate_display_status:
+          type: string
+          example: PARKIR TERSEDIA
+        overflow_redirect:
+          type: boolean
+          example: false
+        best_route_description:
+          type: string
+          example: Masuk gerbang utama, ambil jalur langsung ke Baris Depan (Slot 01).
+
+    MicroserviceSettings:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        carvision_url:
+          type: string
+          example: http://localhost:8000
+        webhook_secret:
+          type: string
+          example: secret-hmac-key
+        timeout_seconds:
+          type: integer
+          example: 5
+        auto_reconnect:
+          type: boolean
+          example: true
+        confidence_threshold:
+          type: number
+          format: float
+          example: 0.75
+
+    LoginEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/ResponseEnvelopeBase'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                token:
+                  type: string
+                user:
+                  $ref: '#/components/schemas/User'
+
+    UserEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/ResponseEnvelopeBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/User'
+
+    SlotEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/ResponseEnvelopeBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/Slot'
+
+    SlotListEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/ResponseEnvelopeBase'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Slot'
+
+    ResetEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/ResponseEnvelopeBase'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                reset_count:
+                  type: integer
+                  example: 15
+
+    GuidanceEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/ResponseEnvelopeBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/GuidanceRecommendation'
+
+    WebhookEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/ResponseEnvelopeBase'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                processed_count:
+                  type: integer
+                  example: 15
+                updated_at:
+                  type: string
+                  format: date-time
+
+    AnalyticsSummaryEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/ResponseEnvelopeBase'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                total_capacity:
+                  type: integer
+                  example: 15
+                occupied_count:
+                  type: integer
+                  example: 9
+                available_count:
+                  type: integer
+                  example: 6
+                occupancy_rate:
+                  type: number
+                  format: float
+                  example: 60.0
+                turnover_rate:
+                  type: number
+                  format: float
+                  example: 2.4
+                average_duration_minutes:
+                  type: integer
+                  example: 45
+
+    HourlyTrafficEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/ResponseEnvelopeBase'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                type: object
+                properties:
+                  hour:
+                    type: string
+                    example: "08:00"
+                  vehicle_count:
+                    type: integer
+                    example: 12
+
+    DurationDistributionEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/ResponseEnvelopeBase'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                under_1_hour:
+                  type: integer
+                  example: 25
+                one_to_two_hours:
+                  type: integer
+                  example: 40
+                two_to_four_hours:
+                  type: integer
+                  example: 20
+                over_four_hours:
+                  type: integer
+                  example: 15
+
+    TelemetryLogsEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/ResponseEnvelopeBase'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  slot_id:
+                    type: integer
+                  event_type:
+                    type: string
+                    example: occupied
+                  timestamp:
+                    type: string
+                    format: date-time
+            meta:
+              type: object
+              properties:
+                pagination:
+                  type: object
+                  properties:
+                    total:
+                      type: integer
+                    limit:
+                      type: integer
+                    offset:
+                      type: integer
+
+    SettingsEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/ResponseEnvelopeBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/MicroserviceSettings'

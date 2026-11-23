@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/Embeded-playground/Goparkir/docs"
 	"github.com/Embeded-playground/Goparkir/internal/config"
 	"github.com/Embeded-playground/Goparkir/internal/domain"
 	"github.com/Embeded-playground/Goparkir/internal/handler"
@@ -98,6 +99,30 @@ func main() {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(`{"status":"ok"}`))
+	})
+
+	r.Get("/openapi.yaml", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/yaml; charset=utf-8")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write(docs.OpenAPISpec)
+	})
+
+	r.Get("/docs", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`<!doctype html>
+<html>
+<head>
+  <title>GoParkir API Reference</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@scalar/api-reference@latest/style.css" />
+</head>
+<body>
+  <script id="api-reference" data-url="/openapi.yaml"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference@latest/standalone.js"></script>
+</body>
+</html>`))
 	})
 
 	authHandler.RegisterRoutes(r)

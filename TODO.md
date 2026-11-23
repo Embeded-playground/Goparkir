@@ -299,7 +299,7 @@
 ---
 
 ### Phase 12: Podman Deployment & End-to-End Verification
-- [ ] **12.1. Build & Run with Rootless Podman**
+- [x] **12.1. Build & Run with Rootless Podman**
   - Build command:
     ```bash
     podman build -t goparkir-backend:latest -f Containerfile .
@@ -308,10 +308,10 @@
     ```bash
     podman run -d --name goparkir-api -p 8080:8080 --env-file .env goparkir-backend:latest
     ```
-- [ ] **12.2. Verify Podman Compose Stack**
+- [x] **12.2. Verify Podman Compose Stack**
   - Command: `podman-compose up -d`
   - Confirm API and PostgreSQL containers are healthy and communicating.
-- [ ] **12.3. End-to-End Pipeline Smoke Test**
+- [x] **12.3. End-to-End Pipeline Smoke Test**
   - Step 1: Send mock webhook from `curl` to `http://localhost:8080/webhooks/carvision`.
   - Step 2: Observe slot change on Astro frontend (`http://localhost:4321/dashboard/live-slots`).
   - Step 3: Observe gate banner change on public landing page (`http://localhost:4321`).

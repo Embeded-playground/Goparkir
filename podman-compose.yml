@@ -22,6 +22,8 @@ services:
       - "${PORT:-8080}:${PORT:-8080}"
     env_file:
       - .env
+    environment:
+      - DB_DSN=postgres://${POSTGRES_USER:-goparkir}:${POSTGRES_PASSWORD:-secretpassword}@db:5432/${POSTGRES_DB:-goparkir_db}?sslmode=disable
     depends_on:
       - db
 

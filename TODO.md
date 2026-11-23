@@ -16,7 +16,7 @@
 | **Phase 2** | Domain Modeling & Database Migrations | ✅ Completed |
 | **Phase 3** | HTTP Middleware & Standard JSON Envelope | ✅ Completed |
 | **Phase 4** | Authentication & User Management Service | ✅ Completed |
-| **Phase 5** | Live Slots & Operator Override Service | ⏳ Pending |
+| **Phase 5** | Live Slots & Operator Override Service | ✅ Completed |
 | **Phase 6** | Public Guidance Engine & Gate Display | ⏳ Pending |
 | **Phase 7** | CarVision Webhook Ingestion & Anti-Replay | ⏳ Pending |
 | **Phase 8** | Real-Time WebSocket Hub (`/ws/live-slots`) | ⏳ Pending |
@@ -147,17 +147,17 @@
 ---
 
 ### Phase 5: Live Slots & Operator Override Service
-- [ ] **5.1. Slot Repository & Service**
+- [x] **5.1. Slot Repository & Service**
   - Implement `internal/repository/postgres/slot_repo.go`:
     - `GetAllSlots(ctx) ([]*domain.ParkingSlot, error)`
     - `GetSlotByID(ctx, id string) (*domain.ParkingSlot, error)`
     - `UpdateSlot(ctx, slot *domain.ParkingSlot) error`
     - `ResetAllSlots(ctx) error`
-- [ ] **5.2. Manual Override Logic**
+- [x] **5.2. Manual Override Logic**
   - Implement `internal/service/slot_service.go`:
     - `OverrideSlotStatus(ctx, slotID, status, notes string, stateLocked bool)`
     - When `stateLocked == true`, updates are protected from camera AI overwrite until unlocked.
-- [ ] **5.3. Handlers & Routes**
+- [x] **5.3. Handlers & Routes**
   - `GET /slots`: Returns 15 slots with coordinates, confidence, ground point, state locked status.
   - `PATCH /slots/:id/override`: Update slot status to reserved/maintenance/available/occupied with notes.
   - `POST /slots/reset`: Reset all 15 slots to baseline state.

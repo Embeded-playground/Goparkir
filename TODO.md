@@ -17,7 +17,7 @@
 | **Phase 3** | HTTP Middleware & Standard JSON Envelope | ✅ Completed |
 | **Phase 4** | Authentication & User Management Service | ✅ Completed |
 | **Phase 5** | Live Slots & Operator Override Service | ✅ Completed |
-| **Phase 6** | Public Guidance Engine & Gate Display | ⏳ Pending |
+| **Phase 6** | Public Guidance Engine & Gate Display | ✅ Completed |
 | **Phase 7** | CarVision Webhook Ingestion & Anti-Replay | ⏳ Pending |
 | **Phase 8** | Real-Time WebSocket Hub (`/ws/live-slots`) | ⏳ Pending |
 | **Phase 9** | Analytics, Telemetry & System Settings | ⏳ Pending |
@@ -166,7 +166,7 @@
 ---
 
 ### Phase 6: Public Guidance Engine & Gate Display
-- [ ] **6.1. Proximity-Weighted Guidance Algorithm**
+- [x] **6.1. Proximity-Weighted Guidance Algorithm**
   - Implement `internal/service/guidance_service.go`:
     - Filter candidate slots: `status == 'available' && is_occupied == false && state_locked == false`.
     - If 0 available slots:
@@ -176,7 +176,7 @@
       - Sort by `distance_weight` (Baris Depan = 1, Baris Tengah = 2, Baris Belakang = 3).
       - Gate status: `"SILAKAN MASUK"` (Green banner).
       - Primary instruction: e.g., `"Silakan Menuju ke Slot 2"`.
-- [ ] **6.2. Public Handlers & Routes (Unauthenticated)**
+- [x] **6.2. Public Handlers & Routes (Unauthenticated)**
   - `GET /public/guidance`: Driver guidance card & gate LED display status.
   - `GET /public/slots`: 4 interactive slot summary cards for homepage preview.
   - *Verification*: Algorithm unit tests in `tests/guidance_test.go` verify edge cases (empty lot, full lot, middle row fallback).

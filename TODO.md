@@ -12,7 +12,7 @@
 
 | Phase | Description | Status |
 |---|---|---|
-| **Phase 1** | Project Scaffolding & Podman Setup | ⏳ Pending |
+| **Phase 1** | Project Scaffolding & Podman Setup | ✅ Completed |
 | **Phase 2** | Domain Modeling & Database Migrations | ⏳ Pending |
 | **Phase 3** | HTTP Middleware & Standard JSON Envelope | ⏳ Pending |
 | **Phase 4** | Authentication & User Management Service | ⏳ Pending |
@@ -66,7 +66,7 @@
     - `ALLOWED_ORIGINS` (default: `http://localhost:4321`)
   - Create `.env.example` file.
   - *Verification*: Config unit test loads default values when environment variables are omitted.
-- [ ] **1.4. Podman OCI Setup**
+- [x] **1.4. Podman OCI Setup**
   - Create `Containerfile` with multi-stage build:
     - Stage 1: `golang:1.22-alpine` builder (`CGO_ENABLED=0 go build -ldflags="-w -s"`).
     - Stage 2: `gcr.io/distroless/static-debian12:nonroot` minimal runtime.

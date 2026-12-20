@@ -52,6 +52,7 @@ func (p *Polygon) Scan(value any) error {
 // ParkingSlot represents one of the 15 campus parking spaces.
 type ParkingSlot struct {
 	ID             string     `json:"id" gorm:"primaryKey;type:varchar(32)"`
+	CameraID       string     `json:"camera_id" gorm:"type:varchar(32);index;not null;default:'cam01'"`
 	Name           string     `json:"name" gorm:"type:varchar(64);not null"`
 	Sector         string     `json:"sector" gorm:"type:varchar(64);not null"`
 	Status         SlotStatus `json:"status" gorm:"type:varchar(32);index;not null;default:'available'"`

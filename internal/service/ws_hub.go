@@ -16,6 +16,31 @@ type WSClient struct {
 	Hub  *WSHub
 	Conn *websocket.Conn
 	Send chan []byte
+
+	done chan struct{}
+	once sync.Once
+}
+
+func (c *WSClient) ensureDone() {
+	if c.done == nil {
+		c.done = make(chan struct{})
+	}
+}
+
+// Done returns a channel that is closed when the client is disconnected.
+func (c *WSClient) Done() <-chan struct{} {
+	c.ensureDone()
+	return c.done
+}
+
+func (c *WSClient) close() {
+	c.ensureDone()
+	c.once.Do(func() {
+		close(c.done)
+		if c.Conn != nil {
+			_ = c.Conn.Close()
+		}
+	})
 }
 
 // SlotStateChangedData contains the detailed payload for a live slot update frame.
@@ -73,15 +98,22 @@ func (h *WSHub) Run() {
 	for {
 		select {
 		case client := <-h.register:
+			if client == nil {
+				continue
+			}
+			client.ensureDone()
 			h.mu.Lock()
 			h.clients[client] = true
 			h.mu.Unlock()
 
 		case client := <-h.unregister:
+			if client == nil {
+				continue
+			}
 			h.mu.Lock()
 			if _, ok := h.clients[client]; ok {
 				delete(h.clients, client)
-				close(client.Send)
+				client.close()
 			}
 			h.mu.Unlock()
 
@@ -100,8 +132,8 @@ func (h *WSHub) Run() {
 		case <-h.stop:
 			h.mu.Lock()
 			for client := range h.clients {
-				close(client.Send)
 				delete(h.clients, client)
+				client.close()
 			}
 			h.mu.Unlock()
 			return
@@ -111,17 +143,26 @@ func (h *WSHub) Run() {
 
 // Register adds a new client to the hub.
 func (h *WSHub) Register(client *WSClient) {
+	if client == nil {
+		return
+	}
+	client.ensureDone()
 	select {
 	case h.register <- client:
 	case <-h.stop:
+		client.close()
 	}
 }
 
 // Unregister disconnects and removes a client from the hub.
 func (h *WSHub) Unregister(client *WSClient) {
+	if client == nil {
+		return
+	}
 	select {
 	case h.unregister <- client:
 	case <-h.stop:
+		client.close()
 	}
 }
 
@@ -186,4 +227,24 @@ func generateWSEventID() string {
 	var b [8]byte
 	_, _ = rand.Read(b[:])
 	return fmt.Sprintf("ws-evt-%x", b)
+}
+
+// Broadcast sends a generic event envelope to all clients (used by frame worker / calibration updates).
+func (h *WSHub) Broadcast(event string, data any, _ string) int {
+	payload := map[string]any{
+		"event":      event,
+		"request_id": generateWSEventID(),
+		"timestamp":  time.Now().UTC().Format(time.RFC3339),
+		"data":       data,
+	}
+	msg, err := json.Marshal(payload)
+	if err != nil {
+		return 0
+	}
+	select {
+	case h.broadcast <- msg:
+	case <-h.stop:
+		return 0
+	}
+	return h.ClientCount()
 }

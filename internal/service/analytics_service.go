@@ -41,7 +41,7 @@ func (s *AnalyticsService) GetSummary(ctx context.Context, period string) (*doma
 		return nil, fmt.Errorf("failed to load sessions for summary: %w", err)
 	}
 
-	allSlots, err := s.slotRepo.GetAllSlots(ctx)
+	allSlots, err := s.slotRepo.GetAllSlots(ctx, "all")
 	if err != nil {
 		return nil, fmt.Errorf("failed to load slots for summary: %w", err)
 	}

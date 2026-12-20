@@ -25,7 +25,8 @@ func setupSlotRouter() (*chi.Mux, *service.SlotService, *service.AuthService, *m
 
 	slotRepo := memory.NewMemorySlotRepository()
 	slotService := service.NewSlotService(slotRepo)
-	slotHandler := handler.NewSlotHandler(slotService, authService)
+	guidanceService := service.NewGuidanceService(slotRepo)
+	slotHandler := handler.NewSlotHandler(slotService, authService, guidanceService, nil)
 
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
@@ -90,6 +91,28 @@ func TestGetAllSlots(t *testing.T) {
 	assert.Equal(t, "success", env.Status)
 	require.NotNil(t, env.Data)
 	assert.Len(t, *env.Data, 15, "campus should have 15 baseline slots")
+}
+
+func TestPutUpsertsMissingSlot(t *testing.T) {
+	router, slotService, authService, slotRepo := setupSlotRouter()
+	ctx := context.Background()
+	require.NoError(t, slotRepo.DeleteSlot(ctx, "Slot_1"))
+
+	login, err := authService.Login(ctx, "budi@goparkir.ac.id", "op123")
+	require.NoError(t, err)
+
+	body := []byte(`{"id":"Slot_1","name":"Slot_1","sector":"Baris Depan","polygon":[[10,10],[20,10],[20,20],[10,20]],"ground_point":"[15,20]","status":"available"}`)
+	req := httptest.NewRequest(http.MethodPut, "/slots/Slot_1", bytes.NewReader(body))
+	req.Header.Set("Authorization", "Bearer "+login.Token)
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+
+	router.ServeHTTP(w, req)
+	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+
+	slot, err := slotService.GetSlotByID(ctx, "Slot_1")
+	require.NoError(t, err)
+	assert.Len(t, slot.Polygon, 4)
 }
 
 func TestOverrideSlotAndLock(t *testing.T) {

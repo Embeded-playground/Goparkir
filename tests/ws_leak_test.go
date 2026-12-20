@@ -102,3 +102,52 @@ func TestWebSocketLifecycleAndGoleak(t *testing.T) {
 	hub.Close()
 	time.Sleep(100 * time.Millisecond)
 }
+
+func TestWebSocketBroadcastUnregisterRace(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	hub := service.NewWSHub()
+	go hub.Run()
+
+	wsHandler := handler.NewWSHandler(hub, "*")
+	r := chi.NewRouter()
+	wsHandler.RegisterRoutes(r)
+	server := httptest.NewServer(r)
+	defer server.Close()
+
+	wsURL := "ws" + strings.TrimPrefix(server.URL, "http") + "/ws/live-slots"
+	const n = 10
+	conns := make([]*websocket.Conn, 0, n)
+	for i := 0; i < n; i++ {
+		conn, _, err := websocket.DefaultDialer.Dial(wsURL, nil)
+		require.NoError(t, err)
+		conns = append(conns, conn)
+	}
+	time.Sleep(50 * time.Millisecond)
+
+	slot := &domain.ParkingSlot{ID: "Slot_1", Name: "Slot 01", Sector: "Baris Depan", Status: domain.SlotStatusOccupied, IsOccupied: true}
+	guidance := &service.GuidanceResult{GateDisplay: service.GateDisplay{Status: "SILAKAN MASUK", StatusColor: "green"}, Capacity: service.CapacitySummary{AvailableSlots: 5}}
+
+	stop := make(chan struct{})
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for {
+			select {
+			case <-stop:
+				return
+			default:
+				hub.BroadcastSlotStateChanged(slot, guidance)
+			}
+		}
+	}()
+
+	for _, conn := range conns {
+		_ = conn.Close()
+		time.Sleep(5 * time.Millisecond)
+	}
+	close(stop)
+	<-done
+	hub.Close()
+	time.Sleep(100 * time.Millisecond)
+}

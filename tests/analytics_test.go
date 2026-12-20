@@ -65,8 +65,9 @@ func TestAnalyticsEndpoints(t *testing.T) {
 	entered := time.Date(now.Year(), now.Month(), now.Day(), 9, 15, 0, 0, time.UTC)
 	exited := entered.Add(45 * time.Minute)
 
+	slotID := "Slot_1"
 	require.NoError(t, sessionRepo.Create(ctx, &domain.ParkingSession{
-		SlotID:          "Slot_1",
+		SlotID:          &slotID,
 		Sector:          "Baris Depan",
 		EnteredAt:       entered,
 		ExitedAt:        &exited,

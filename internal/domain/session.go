@@ -16,7 +16,7 @@ const (
 // ParkingSession represents an individual parking duration record.
 type ParkingSession struct {
 	ID              int64         `json:"id" gorm:"primaryKey;autoIncrement"`
-	SlotID          string        `json:"slot_id" gorm:"type:varchar(32);index;not null"`
+	SlotID          *string       `json:"slot_id,omitempty" gorm:"type:varchar(32);index"`
 	VehiclePlate    string        `json:"vehicle_plate" gorm:"type:varchar(32);default:''"`
 	Sector          string        `json:"sector" gorm:"type:varchar(64);not null"`
 	EnteredAt       time.Time     `json:"entered_at" gorm:"type:timestamptz;not null;default:CURRENT_TIMESTAMP"`

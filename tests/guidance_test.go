@@ -171,5 +171,5 @@ func TestPublicGuidanceEndpoints(t *testing.T) {
 	var envSlots handler.ResponseEnvelope[[]service.PublicSlotCard]
 	err = json.NewDecoder(wSlots.Body).Decode(&envSlots)
 	require.NoError(t, err)
-	assert.Len(t, *envSlots.Data, 4, "public preview returns exactly 4 cards")
+	assert.Len(t, *envSlots.Data, 15, "public slots returns all slots for live public map")
 }

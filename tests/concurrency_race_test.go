@@ -101,7 +101,7 @@ func TestConcurrencySlotOverridesAndWebSocket(t *testing.T) {
 						PreviousIsOccupied: false,
 						IsOccupied:         true,
 						Confidence:         0.95,
-						GroundPoint:        [2]int{500, 600},
+						GroundPoint:        &[2]int{500, 600},
 					},
 				},
 			}
@@ -119,7 +119,7 @@ func TestConcurrencySlotOverridesAndWebSocket(t *testing.T) {
 	subWg.Wait()
 
 	// Verify all 15 slots remain intact and readable
-	allSlots, err := slotService.GetAllSlots(ctx)
+	allSlots, err := slotService.GetAllSlots(ctx, "cam01")
 	require.NoError(t, err)
 	assert.Len(t, allSlots, 15)
 }

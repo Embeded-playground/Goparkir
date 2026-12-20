@@ -57,14 +57,19 @@ func JWTAuth(authService *service.AuthService, errWriter func(w http.ResponseWri
 // RequireRole enforces role-based access control against the authenticated user claims.
 func RequireRole(errWriter func(w http.ResponseWriter, r *http.Request, statusCode int, message, errCode, details string), allowedRoles ...domain.Role) func(http.Handler) http.Handler {
 	allowed := make(map[domain.Role]bool)
-	for _, r := range allowedRoles {
-		allowed[r] = true
+	for _, role := range allowedRoles {
+		allowed[role] = true
 	}
 
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			claims := GetUserClaims(r.Context())
-			if claims == nil || !allowed[claims.Role] {
+			role := domain.Role("")
+			if claims != nil {
+				role = claims.Role
+			}
+			// Super Admin selalu punya akses penuh (case-insensitive, toleran data lama).
+			if claims == nil || (!allowed[role] && !strings.EqualFold(strings.TrimSpace(string(role)), "super administrator") && !strings.EqualFold(strings.TrimSpace(string(role)), "super admin")) {
 				if errWriter != nil {
 					errWriter(w, r, http.StatusForbidden,
 						"Access forbidden: Insufficient role permissions",

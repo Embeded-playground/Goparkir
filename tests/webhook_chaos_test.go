@@ -41,7 +41,7 @@ func TestWebhookConcurrentBurst(t *testing.T) {
 						PreviousIsOccupied: false,
 						IsOccupied:         true,
 						Confidence:         0.92,
-						GroundPoint:        [2]int{100, 200},
+						GroundPoint:        &[2]int{100, 200},
 					},
 				},
 			}

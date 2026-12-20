@@ -18,7 +18,8 @@ type payloadTimestamp struct {
 	Timestamp *time.Time `json:"timestamp"`
 }
 
-// ValidateHMAC validates the CarVision webhook HMAC-SHA256 signature and timestamp replay window.
+// ValidateHMAC validates webhook auth via X-API-Key and/or X-Webhook-Signature (HMAC-SHA256).
+// A request is accepted when either credential is valid (constant-time compare).
 func ValidateHMAC(secret string, errWriter func(w http.ResponseWriter, r *http.Request, statusCode int, message, errCode, details string)) func(http.Handler) http.Handler {
 	secretBytes := []byte(secret)
 
@@ -33,16 +34,16 @@ func ValidateHMAC(secret string, errWriter func(w http.ResponseWriter, r *http.R
 				}
 				return
 			}
-			// Restore request body for downstream handlers
 			r.Body = io.NopCloser(bytes.NewReader(rawBody))
 
-			sigHeader := r.Header.Get("X-Webhook-Signature")
-			if sigHeader == "" {
+			apiKey := strings.TrimSpace(r.Header.Get("X-API-Key"))
+			sigHeader := strings.TrimSpace(r.Header.Get("X-Webhook-Signature"))
+			if apiKey == "" && sigHeader == "" {
 				if errWriter != nil {
 					errWriter(w, r, http.StatusUnauthorized,
 						"Webhook integrity validation failed: Invalid HMAC signature",
 						"WEBHOOK_INVALID_SIGNATURE",
-						"Missing X-Webhook-Signature header",
+						"Missing X-API-Key or X-Webhook-Signature header",
 					)
 				} else {
 					http.Error(w, `{"status_code":401,"status":"error","message":"Missing signature"}`, http.StatusUnauthorized)
@@ -50,19 +51,26 @@ func ValidateHMAC(secret string, errWriter func(w http.ResponseWriter, r *http.R
 				return
 			}
 
-			// Strip optional sha256= prefix
-			expectedSigHex := strings.TrimPrefix(sigHeader, "sha256=")
+			apiKeyValid := false
+			if apiKey != "" {
+				apiKeyValid = subtle.ConstantTimeCompare([]byte(apiKey), secretBytes) == 1
+			}
 
-			mac := hmac.New(sha256.New, secretBytes)
-			mac.Write(rawBody)
-			computedSigHex := hex.EncodeToString(mac.Sum(nil))
+			sigValid := false
+			if sigHeader != "" {
+				expectedSigHex := strings.TrimPrefix(sigHeader, "sha256=")
+				mac := hmac.New(sha256.New, secretBytes)
+				mac.Write(rawBody)
+				computedSigHex := hex.EncodeToString(mac.Sum(nil))
+				sigValid = subtle.ConstantTimeCompare([]byte(strings.ToLower(expectedSigHex)), []byte(strings.ToLower(computedSigHex))) == 1
+			}
 
-			if subtle.ConstantTimeCompare([]byte(strings.ToLower(expectedSigHex)), []byte(strings.ToLower(computedSigHex))) != 1 {
+			if !apiKeyValid && !sigValid {
 				if errWriter != nil {
 					errWriter(w, r, http.StatusUnauthorized,
 						"Webhook integrity validation failed: Invalid HMAC signature",
 						"WEBHOOK_INVALID_SIGNATURE",
-						"HMAC-SHA256 signature verification failed via subtle.ConstantTimeCompare",
+						"HMAC-SHA256 signature or X-API-Key verification failed",
 					)
 				} else {
 					http.Error(w, `{"status_code":401,"status":"error","message":"Invalid signature"}`, http.StatusUnauthorized)
@@ -70,7 +78,7 @@ func ValidateHMAC(secret string, errWriter func(w http.ResponseWriter, r *http.R
 				return
 			}
 
-			// Anti-replay: verify payload timestamp within 30 seconds
+			// Anti-replay: verify payload timestamp within 30 seconds when present.
 			var ts payloadTimestamp
 			if err := json.Unmarshal(rawBody, &ts); err == nil && ts.Timestamp != nil {
 				timeDiff := math.Abs(time.Since(*ts.Timestamp).Seconds())

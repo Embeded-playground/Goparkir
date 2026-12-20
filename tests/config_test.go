@@ -25,6 +25,9 @@ func TestConfigLoadSuccess(t *testing.T) {
 	assert.Equal(t, "custom-webhook-secret-key-signature", cfg.WebhookSecret)
 	assert.Equal(t, "http://vision:8000", cfg.CarVisionURL)
 	assert.Equal(t, "http://localhost:3000", cfg.AllowedOrigins)
+	assert.Equal(t, "custom-webhook-secret-key-signature", cfg.CarVisionAPIKey)
+	assert.False(t, cfg.EnableVideoWorker)
+	assert.Equal(t, 333, cfg.FrameIntervalMs)
 }
 
 func TestConfigMissingRequiredVariable(t *testing.T) {

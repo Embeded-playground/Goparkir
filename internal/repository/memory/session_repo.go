@@ -46,7 +46,7 @@ func (r *MemorySessionRepository) GetActiveSessionBySlot(_ context.Context, slot
 	defer r.mu.RUnlock()
 
 	for _, s := range r.sessions {
-		if s.SlotID == slotID && s.ExitedAt == nil {
+		if s.SlotID != nil && *s.SlotID == slotID && s.ExitedAt == nil {
 			copied := *s
 			return &copied, nil
 		}

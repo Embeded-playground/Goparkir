@@ -18,9 +18,10 @@ func CORS(allowedOriginsConfig string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			origin := r.Header.Get("Origin")
-			if origin != "" && (allowedList[origin] || allowedList["*"]) {
+			if origin != "" && IsOriginAllowedHost(origin, r.Host, allowedList) {
 				w.Header().Set("Access-Control-Allow-Origin", origin)
 				w.Header().Set("Access-Control-Allow-Credentials", "true")
+				w.Header().Set("Vary", "Origin")
 			} else if allowedList["*"] {
 				w.Header().Set("Access-Control-Allow-Origin", "*")
 			}
@@ -42,4 +43,39 @@ func CORS(allowedOriginsConfig string) func(http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 		})
 	}
+}
+
+func isAllowedOrigin(origin string, allowed map[string]bool) bool {
+	if allowed["*"] || allowed[origin] {
+		return true
+	}
+	// Dev convenience: allow localhost/loopback any port when localhost is configured.
+	if allowed["http://localhost:4321"] || allowed["http://127.0.0.1:4321"] || allowed["http://localhost"] || allowed["http://127.0.0.1"] {
+		if strings.HasPrefix(origin, "http://localhost:") || strings.HasPrefix(origin, "http://127.0.0.1:") || strings.HasPrefix(origin, "https://localhost:") || strings.HasPrefix(origin, "https://127.0.0.1:") {
+			return true
+		}
+	}
+	return false
+}
+
+// IsOriginAllowedHost checks same-host origin (e.g. page served from LAN IP accessing same host gateway).
+func IsOriginAllowedHost(origin, requestHost string, allowed map[string]bool) bool {
+	if isAllowedOrigin(origin, allowed) { return true }
+	if origin == "" || requestHost == "" { return false }
+	oh := originHost(origin)
+	rh := requestHostOnly(requestHost)
+	return oh != "" && rh != "" && strings.EqualFold(oh, rh)
+}
+func originHost(origin string) string {
+	origin = strings.TrimSpace(origin)
+	origin = strings.TrimPrefix(origin, "https://")
+	origin = strings.TrimPrefix(origin, "http://")
+	if i := strings.IndexByte(origin, '/'); i >= 0 { origin = origin[:i] }
+	if i := strings.LastIndexByte(origin, ':'); i >= 0 { return origin[:i] }
+	return origin
+}
+func requestHostOnly(h string) string {
+	h = strings.TrimSpace(h)
+	if i := strings.LastIndexByte(h, ':'); i >= 0 { return h[:i] }
+	return h
 }

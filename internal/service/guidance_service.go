@@ -179,16 +179,16 @@ func parseSlotNumber(id string) int {
 
 // GetPublicGuidance retrieves current guidance state from the database.
 func (s *GuidanceService) GetPublicGuidance(ctx context.Context) (*GuidanceResult, error) {
-	slots, err := s.slotRepo.GetAllSlots(ctx)
+	slots, err := s.slotRepo.GetAllSlots(ctx, "cam01")
 	if err != nil {
 		return nil, fmt.Errorf("failed to load slots for guidance: %w", err)
 	}
 	return s.CalculateGuidance(slots), nil
 }
 
-// GetPublicSlotCards retrieves the first 4 slots for homepage interactive cards.
+// GetPublicSlotCards retrieves all slots for homepage interactive cards (numeric order).
 func (s *GuidanceService) GetPublicSlotCards(ctx context.Context) ([]PublicSlotCard, error) {
-	slots, err := s.slotRepo.GetAllSlots(ctx)
+	slots, err := s.slotRepo.GetAllSlots(ctx, "cam01")
 	if err != nil {
 		return nil, fmt.Errorf("failed to load slots for cards: %w", err)
 	}
@@ -199,13 +199,8 @@ func (s *GuidanceService) GetPublicSlotCards(ctx context.Context) ([]PublicSlotC
 		recommendedID = guidance.Recommendation.SlotID
 	}
 
-	limit := 4
-	if len(slots) < limit {
-		limit = len(slots)
-	}
-
-	cards := make([]PublicSlotCard, 0, limit)
-	for i := 0; i < limit; i++ {
+	cards := make([]PublicSlotCard, 0, len(slots))
+	for i := 0; i < len(slots); i++ {
 		slot := slots[i]
 		statusLabel := "TERSEDIA"
 		switch slot.Status {

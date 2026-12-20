@@ -63,7 +63,7 @@ func TestWebhookValidProcessing(t *testing.T) {
 				PreviousIsOccupied: false,
 				IsOccupied:         true,
 				Confidence:         0.94,
-				GroundPoint:        [2]int{642, 810},
+				GroundPoint:        &[2]int{642, 810},
 			},
 		},
 	}
@@ -94,7 +94,8 @@ func TestWebhookValidProcessing(t *testing.T) {
 	// Verify new parking session was started
 	session, err := sessionRepo.GetActiveSessionBySlot(context.Background(), "Slot_1")
 	require.NoError(t, err)
-	assert.Equal(t, "Slot_1", session.SlotID)
+	require.NotNil(t, session.SlotID)
+	assert.Equal(t, "Slot_1", *session.SlotID)
 	assert.Nil(t, session.ExitedAt)
 }
 
@@ -107,7 +108,7 @@ func TestWebhookDepartureClosesSession(t *testing.T) {
 	arrPayload := service.CarVisionWebhookPayload{
 		Timestamp: now,
 		ChangedSlots: []service.ChangedSlotItem{
-			{SlotID: "Slot_2", PreviousIsOccupied: false, IsOccupied: true, Confidence: 0.95, GroundPoint: [2]int{200, 300}},
+			{SlotID: "Slot_2", PreviousIsOccupied: false, IsOccupied: true, Confidence: 0.95, GroundPoint: &[2]int{200, 300}},
 		},
 	}
 	bodyArr, _ := json.Marshal(arrPayload)
@@ -121,7 +122,7 @@ func TestWebhookDepartureClosesSession(t *testing.T) {
 	depPayload := service.CarVisionWebhookPayload{
 		Timestamp: now.Add(2 * time.Second),
 		ChangedSlots: []service.ChangedSlotItem{
-			{SlotID: "Slot_2", PreviousIsOccupied: true, IsOccupied: false, Confidence: 0.00, GroundPoint: [2]int{0, 0}},
+			{SlotID: "Slot_2", PreviousIsOccupied: true, IsOccupied: false, Confidence: 0.00, GroundPoint: &[2]int{0, 0}},
 		},
 	}
 	bodyDep, _ := json.Marshal(depPayload)
@@ -198,7 +199,7 @@ func TestWebhookLockedSlotPreserved(t *testing.T) {
 				PreviousIsOccupied: false,
 				IsOccupied:         true,
 				Confidence:         0.99,
-				GroundPoint:        [2]int{100, 200},
+				GroundPoint:        &[2]int{100, 200},
 			},
 		},
 	}
@@ -220,4 +221,41 @@ func TestWebhookLockedSlotPreserved(t *testing.T) {
 	slot, _ := slotService.GetSlotByID(context.Background(), "Slot_3")
 	assert.Equal(t, domain.SlotStatusReserved, slot.Status)
 	assert.True(t, slot.StateLocked)
+}
+
+func TestWebhookAcceptsAPIKeyAndDedupEventID(t *testing.T) {
+	router, _, slotService, sessionRepo, _ := setupWebhookRouter()
+	now := time.Now().UTC()
+	payload := service.CarVisionWebhookPayload{
+		EventID:   "evt-123",
+		Timestamp: now,
+		ChangedSlots: []service.ChangedSlotItem{
+			{SlotID: "Slot_4", PreviousIsOccupied: false, IsOccupied: true, Confidence: 0.91, GroundPoint: &[2]int{300, 400}},
+		},
+	}
+	rawBody, _ := json.Marshal(payload)
+
+	req := httptest.NewRequest(http.MethodPost, "/webhooks/carvision", bytes.NewReader(rawBody))
+	req.Header.Set("X-API-Key", testWebhookSecret)
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, req)
+	assert.Equal(t, http.StatusOK, w.Code)
+
+	// retry same event_id should be deduped (no duplicate session)
+	req2 := httptest.NewRequest(http.MethodPost, "/webhooks/carvision", bytes.NewReader(rawBody))
+	req2.Header.Set("X-API-Key", testWebhookSecret)
+	w2 := httptest.NewRecorder()
+	router.ServeHTTP(w2, req2)
+	assert.Equal(t, http.StatusOK, w2.Code)
+	var env handler.ResponseEnvelope[service.WebhookIngestResult]
+	_ = json.NewDecoder(w2.Body).Decode(&env)
+	assert.True(t, env.Data.DuplicateEvent)
+
+	slot, err := slotService.GetSlotByID(context.Background(), "Slot_4")
+	require.NoError(t, err)
+	assert.True(t, slot.IsOccupied)
+	session, err := sessionRepo.GetActiveSessionBySlot(context.Background(), "Slot_4")
+	require.NoError(t, err)
+	require.NotNil(t, session.SlotID)
+	assert.Equal(t, "Slot_4", *session.SlotID)
 }
